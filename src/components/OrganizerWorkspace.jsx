@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Award,
   BarChart3,
   Calendar,
@@ -20,6 +21,7 @@ import {
   Printer,
   Send,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -42,6 +44,7 @@ import {
   computeStandings,
   downloadTextFile,
 } from '../utils/tabulation';
+import { runEventVerification } from '../utils/verification';
 
 function getInitials(name = '') {
   return name
@@ -125,6 +128,11 @@ export function OrganizerWorkspace({
   const judgeProgress = useMemo(
     () => computeJudgeProgress(activeEvent),
     [activeEvent]
+  );
+
+  const verification = useMemo(
+    () => runEventVerification(activeEvent, standings),
+    [activeEvent, standings]
   );
 
   const doneCount = judgeProgress.filter((p) => p.isComplete).length;
@@ -791,6 +799,76 @@ export function OrganizerWorkspace({
                       })}
                     </tbody>
                   </table>
+                </div>
+              </div>
+
+              {/* Pre-Publish Verification Check */}
+              <div className="glass stack-sm no-print">
+                <div className="row">
+                  <div className="section-title">
+                    {verification.isReadyToPublish ? (
+                      <ShieldCheck size={16} color="#10b981" />
+                    ) : (
+                      <ShieldAlert size={16} color="#f59e0b" />
+                    )}
+                    Tabulation Verification Check
+                  </div>
+                  <div className="actions">
+                    <span
+                      className={`pill ${
+                        verification.isReadyToPublish
+                          ? 'pill-ok'
+                          : verification.failed > 0
+                            ? 'pill-danger'
+                            : 'pill-amber'
+                      }`}
+                    >
+                      {verification.passed}/{verification.total} Checks Passed
+                    </span>
+                    <button
+                      className="btn btn-glass btn-sm"
+                      onClick={() => setTab('dispatch')}
+                    >
+                      <Send size={13} /> Go to Dispatch
+                    </button>
+                  </div>
+                </div>
+                <div className="grid-2" style={{ marginTop: 4 }}>
+                  {verification.checks.map((chk) => (
+                    <div key={chk.id} className="glass-inner row" style={{ padding: 12 }}>
+                      <div style={{ flex: 1, minWidth: 160 }}>
+                        <div className="row-start" style={{ gap: 7 }}>
+                          {chk.status === 'pass' ? (
+                            <CheckCircle2 size={14} color="#10b981" />
+                          ) : (
+                            <AlertTriangle
+                              size={14}
+                              color={chk.status === 'fail' ? '#f43f5e' : '#f59e0b'}
+                            />
+                          )}
+                          <strong style={{ fontSize: 13 }}>{chk.label}</strong>
+                        </div>
+                        <div className="label" style={{ marginTop: 4 }}>
+                          {chk.detail}
+                        </div>
+                      </div>
+                      <span
+                        className={`pill ${
+                          chk.status === 'pass'
+                            ? 'pill-ok'
+                            : chk.status === 'fail'
+                              ? 'pill-danger'
+                              : 'pill-amber'
+                        }`}
+                      >
+                        {chk.status === 'pass'
+                          ? 'Pass'
+                          : chk.status === 'fail'
+                            ? 'Fix'
+                            : 'Review'}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
